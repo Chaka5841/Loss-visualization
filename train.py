@@ -1,42 +1,50 @@
 import numpy as np
 from mlp import OptiVizMLP
-from optimizer import SGD, Momentum, Adam
+from optimizer import Adam, SGD
+from dataset import download_and_prepare_mnist, get_accuracy
 
-# --- 1. Setup Data ---
-# 5 random images, 10 classes
-X = np.random.randn(5, 784) 
+print("Load data:")
+X_train, Y_train, Y_train_raw, X_test, Y_test, Y_test_raw = download_and_prepare_mnist()
+print(f"Training data shape: {X_train.shape}")
 
-# Create specific targets (e.g., class 3, 1, 7, 0, 9)
-true_classes = np.array([3, 1, 7, 0, 9])
-Y = np.zeros((5, 10))
-Y[np.arange(5), true_classes] = 1
+network = OptiVizMLP(input_size=784, hidden_size=128, output_size=10)
 
-# --- 2. Initialize ---
-network = OptiVizMLP()
-optimizer = Adam(learning_rate=0.01)
+optimizer = Adam(learning_rate=0.001) 
 
-print(f"Initial Random Guess for Image 0 (Correct Class: {true_classes[0]}):")
-print(f"Probability assigned: {network.forward(X)[0][true_classes[0]]:.4f}")
+# Hyperparameters
+epochs = 10
+batch_size = 128
+num_batches = X_train.shape[0] // batch_size
 
-# --- 3. The Training Loop ---
-print("\nTraining on dummy data...")
-for epoch in range(101):
-    # 1. Forward Pass
-    predictions = network.forward(X)
+
+print("\nStart Training:")
+for epoch in range(epochs):
     
-    # Calculate Loss (Cross-Entropy) for monitoring
-    # Loss = -sum(y_true * log(y_pred))
-    epsilon = 1e-15 # prevent log(0)
-    loss = -np.sum(Y * np.log(predictions + epsilon)) / 5
+    # Shuffle the data at the start of each epoch
+    permutation = np.random.permutation(X_train.shape[0])
+    X_train_shuffled = X_train[permutation]
+    Y_train_shuffled = Y_train[permutation]
     
-    # 2. Backward Pass (Calculate Gradients)
-    network.backward(X, Y)
-    
-    # 3. Optimization Step (Update Weights)
-    optimizer.update(network)
-    
-    if epoch % 20 == 0:
-        print(f"Epoch {epoch}: Loss = {loss:.4f}")
+    for i in range(num_batches):
+        # Extract a mini-batch
+        start_idx = i * batch_size
+        end_idx = start_idx + batch_size
+        X_batch = X_train_shuffled[start_idx:end_idx]
+        Y_batch = Y_train_shuffled[start_idx:end_idx]
+        
+        network.forward(X_batch)
+        
+        network.backward(X_batch, Y_batch)
+        
+        optimizer.update(network)
+        
 
-print("\nFinal Guess for Image 0 (Correct Class: {true_classes[0]}):")
-print(f"Probability assigned: {network.forward(X)[0][true_classes[0]]:.4f}")
+    train_preds = network.forward(X_train)
+    train_acc = get_accuracy(train_preds, Y_train_raw)
+    
+    test_preds = network.forward(X_test)
+    test_acc = get_accuracy(test_preds, Y_test_raw)
+    
+    print(f"Epoch {epoch + 1}/{epochs} | Train Acc: {train_acc * 100:.2f}% | Test Acc: {test_acc * 100:.2f}%")
+
+print("\nTraining Complete")

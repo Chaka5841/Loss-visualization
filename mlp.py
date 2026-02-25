@@ -1,7 +1,5 @@
 import numpy as np
 
-# --- 1. Activation Functions ---
-
 def relu(Z):
     """
     Rectified Linear Unit (ReLU). 
@@ -24,8 +22,6 @@ def softmax(Z):
     exp_Z = np.exp(Z - np.max(Z, axis=1, keepdims=True))
     return exp_Z / np.sum(exp_Z, axis=1, keepdims=True)
 
-
-# --- 2. The Neural Network Class ---
 
 class OptiVizMLP:
     def __init__(self, input_size=784, hidden_size=128, output_size=10):
@@ -51,23 +47,19 @@ class OptiVizMLP:
         return self.A2
 
     def backward(self, X, Y):
-        """
-        The Backward Pass.
-        X: Input data (batch_size, input_size)
-        Y: True labels, one-hot encoded (batch_size, output_size)
-        """
-        m = X.shape[0] # Number of examples in the batch
+
+        num_samples = X.shape[0] 
         
         # --- Output Layer Gradients ---
         dZ2 = self.A2 - Y 
-        dW2 = (1 / m) * np.dot(self.A1.T, dZ2)
-        db2 = (1 / m) * np.sum(dZ2, axis=0, keepdims=True)
+        dW2 = (1 / num_samples) * np.dot(self.A1.T, dZ2)
+        db2 = (1 / num_samples) * np.sum(dZ2, axis=0, keepdims=True)
         
         # --- Hidden Layer Gradients ---
         dA1 = np.dot(dZ2, self.W2.T)
         dZ1 = dA1 * relu_derivative(self.Z1)
-        dW1 = (1 / m) * np.dot(X.T, dZ1)
-        db1 = (1 / m) * np.sum(dZ1, axis=0, keepdims=True)
+        dW1 = (1 / num_samples) * np.dot(X.T, dZ1)
+        db1 = (1 / num_samples) * np.sum(dZ1, axis=0, keepdims=True)
         
         # --- Store Gradients ---
         self.gradients = {
