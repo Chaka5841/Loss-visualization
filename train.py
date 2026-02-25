@@ -1,40 +1,42 @@
 import numpy as np
 from mlp import OptiVizMLP
+from optimizer import SGD, Momentum, Adam
 
-# --- 1. Setup Dummy Data ---
-batch_size = 5
-input_size = 784
-output_size = 10
+# --- 1. Setup Data ---
+# 5 random images, 10 classes
+X = np.random.randn(5, 784) 
 
-# Create 5 fake "images"
-dummy_X = np.random.randn(batch_size, input_size)
-
-# Create 5 fake "true labels" (one-hot encoded)
-# Let's say the correct classes for our 5 images are 3, 1, 7, 0, 9
+# Create specific targets (e.g., class 3, 1, 7, 0, 9)
 true_classes = np.array([3, 1, 7, 0, 9])
-dummy_Y = np.zeros((batch_size, output_size))
-dummy_Y[np.arange(batch_size), true_classes] = 1
+Y = np.zeros((5, 10))
+Y[np.arange(5), true_classes] = 1
 
-# --- 2. Initialize Network ---
-print("Initializing OptiVizMLP...")
-network = OptiVizMLP(input_size=input_size, hidden_size=128, output_size=output_size)
+# --- 2. Initialize ---
+network = OptiVizMLP()
+optimizer = Adam(learning_rate=0.01)
 
-# --- 3. Test Forward Pass ---
-print("\n--- Testing Forward Pass ---")
-predictions = network.forward(dummy_X)
-print(f"Predictions shape: {predictions.shape} -> (Expected: 5, 10)")
-print("Sum of probabilities for the first image:", np.sum(predictions[0])) # Should be very close to 1.0
+print(f"Initial Random Guess for Image 0 (Correct Class: {true_classes[0]}):")
+print(f"Probability assigned: {network.forward(X)[0][true_classes[0]]:.4f}")
 
-# --- 4. Test Backward Pass ---
-print("\n--- Testing Backward Pass ---")
-network.backward(dummy_X, dummy_Y)
+# --- 3. The Training Loop ---
+print("\nTraining on dummy data...")
+for epoch in range(101):
+    # 1. Forward Pass
+    predictions = network.forward(X)
+    
+    # Calculate Loss (Cross-Entropy) for monitoring
+    # Loss = -sum(y_true * log(y_pred))
+    epsilon = 1e-15 # prevent log(0)
+    loss = -np.sum(Y * np.log(predictions + epsilon)) / 5
+    
+    # 2. Backward Pass (Calculate Gradients)
+    network.backward(X, Y)
+    
+    # 3. Optimization Step (Update Weights)
+    optimizer.update(network)
+    
+    if epoch % 20 == 0:
+        print(f"Epoch {epoch}: Loss = {loss:.4f}")
 
-# --- 5. Verify Gradient Matrix Shapes ---
-# The gradient of a weight matrix MUST have the exact same shape as the weight matrix itself
-print("Gradient matrix dimensions:")
-print(f"dW1: {network.gradients['W1'].shape} -> (Expected: 784, 128)")
-print(f"db1: {network.gradients['b1'].shape} -> (Expected: 1, 128)")
-print(f"dW2: {network.gradients['W2'].shape} -> (Expected: 128, 10)")
-print(f"db2: {network.gradients['b2'].shape} -> (Expected: 1, 10)")
-
-print("\nIf all expected shapes match, your calculus and linear algebra are flawlessly wired!")
+print("\nFinal Guess for Image 0 (Correct Class: {true_classes[0]}):")
+print(f"Probability assigned: {network.forward(X)[0][true_classes[0]]:.4f}")
